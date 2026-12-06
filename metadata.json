@@ -1,0 +1,6 @@
+{
+  "name": "Project Echo",
+  "description": "Organizational memory and project intelligence assistant powered by Cloud Firestore and Firebase AI Logic.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

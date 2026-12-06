@@ -1,0 +1,335 @@
+{
+  "entities": {
+    "UserWorkspaceProfile": {
+      "title": "UserWorkspaceProfile",
+      "description": "Authenticated user's organizational profile and workspace configuration.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID matching path userId."
+        },
+        "email": {
+          "type": "string",
+          "description": "User Google account email address."
+        },
+        "workmail": {
+          "type": "string",
+          "description": "Corporate workmail entered on Sign-In screen."
+        },
+        "rememberMe": {
+          "type": "boolean",
+          "description": "Whether the user opted into Remember me."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name of the employee or admin."
+        },
+        "personaRole": {
+          "type": "string",
+          "enum": ["ADMIN", "EMPLOYEE"],
+          "description": "Active workspace role for the session."
+        },
+        "teamName": {
+          "type": "string",
+          "description": "Assigned engineering or product team."
+        },
+        "organizationName": {
+          "type": "string",
+          "description": "Organization name such as NexaTech."
+        },
+        "licenseActivated": {
+          "type": "boolean",
+          "description": "Whether the enterprise license has been activated."
+        },
+        "licenseKey": {
+          "type": "string",
+          "description": "Optional enterprise license key."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "userId",
+        "email",
+        "displayName",
+        "personaRole",
+        "teamName",
+        "organizationName",
+        "licenseActivated",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MemoryDocument": {
+      "title": "MemoryDocument",
+      "description": "Organizational knowledge document, post-mortem, email thread, or policy stored in Project Echo.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Document title."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["PROJECT", "DISCUSSION", "SOLVED_PROBLEM", "BUG", "GMAIL_DETAIL", "RECENT_PROBLEM", "POLICY"],
+          "description": "Memory category."
+        },
+        "sourceFileName": {
+          "type": "string",
+          "description": "Original filename or thread identifier."
+        },
+        "pageRef": {
+          "type": "string",
+          "description": "Page or section citation reference."
+        },
+        "summary": {
+          "type": "string",
+          "description": "Concise executive summary."
+        },
+        "content": {
+          "type": "string",
+          "description": "Full searchable document body."
+        },
+        "pastMistakes": {
+          "type": "array",
+          "description": "Known mistakes or pitfalls documented in this source."
+        },
+        "linkedDocIds": {
+          "type": "array",
+          "description": "Related document IDs."
+        },
+        "linkedDocTitles": {
+          "type": "array",
+          "description": "Display tags for cross-file connections."
+        },
+        "teamName": {
+          "type": "string",
+          "description": "Owning team."
+        },
+        "sharedCrossTeam": {
+          "type": "boolean",
+          "description": "Indicates if this issue spans multiple teams."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "category",
+        "sourceFileName",
+        "pageRef",
+        "summary",
+        "content",
+        "pastMistakes",
+        "linkedDocIds",
+        "linkedDocTitles",
+        "teamName",
+        "sharedCrossTeam",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AuthorizedEmployee": {
+      "title": "AuthorizedEmployee",
+      "description": "Whitelisted employee record imported by Admin via CSV/Sheet or added manually.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Workspace owner Firebase UID."
+        },
+        "email": {
+          "type": "string",
+          "description": "Employee corporate email."
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Employee full name."
+        },
+        "teamName": {
+          "type": "string",
+          "description": "Assigned team."
+        },
+        "roleTitle": {
+          "type": "string",
+          "description": "Job title or role."
+        },
+        "passkey": {
+          "type": "string",
+          "description": "Provisioned portal access passkey for the employee."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "INVITED", "SUSPENDED"],
+          "description": "Credential status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when added."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated."
+        }
+      },
+      "required": [
+        "userId",
+        "email",
+        "fullName",
+        "teamName",
+        "roleTitle",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SearchHistoryEntry": {
+      "title": "SearchHistoryEntry",
+      "description": "Record of user Ask Memory or Analyze Project queries.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "queryText": {
+          "type": "string",
+          "description": "User prompt or analyzed project title."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["ASK_MEMORY", "ANALYZE_PROJECT"],
+          "description": "Workspace interaction mode."
+        },
+        "summaryPreview": {
+          "type": "string",
+          "description": "Short summary of Echo response."
+        },
+        "similarityScore": {
+          "type": "integer",
+          "description": "Similarity percentage from 0 to 100."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when executed."
+        }
+      },
+      "required": [
+        "userId",
+        "queryText",
+        "mode",
+        "summaryPreview",
+        "similarityScore",
+        "createdAt"
+      ]
+    },
+    "TeamRadarEntry": {
+      "title": "TeamRadarEntry",
+      "description": "Admin Teams Radar summary highlighting cross-team conversations and shared problems.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "teamName": {
+          "type": "string",
+          "description": "Primary team name."
+        },
+        "conversationSummary": {
+          "type": "string",
+          "description": "AI-synthesized summary of recent team discussions."
+        },
+        "sharedProblemTitle": {
+          "type": "string",
+          "description": "Shared company-wide blocker or problem title."
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["HIGH", "MEDIUM", "LOW"],
+          "description": "Impact severity level."
+        },
+        "affectedTeams": {
+          "type": "array",
+          "description": "Teams impacted by this shared problem."
+        },
+        "recommendedFix": {
+          "type": "string",
+          "description": "Recommended resolution from organizational memory."
+        },
+        "progressPercent": {
+          "type": "integer",
+          "description": "Team progress percentage from 0 to 100."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated."
+        }
+      },
+      "required": [
+        "userId",
+        "teamName",
+        "conversationSummary",
+        "sharedProblemTitle",
+        "severity",
+        "affectedTeams",
+        "recommendedFix",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWorkspaceProfile" },
+      "description": "Authenticated user's organizational profile and active workspace state."
+    },
+    "/users/{userId}/memory_documents/{docId}": {
+      "schema": { "$ref": "#/entities/MemoryDocument" },
+      "description": "Organizational memory documents scoped to the authenticated user workspace."
+    },
+    "/users/{userId}/authorized_employees/{employeeId}": {
+      "schema": { "$ref": "#/entities/AuthorizedEmployee" },
+      "description": "Employee whitelist records managed in the user's admin workspace."
+    },
+    "/users/{userId}/search_history/{historyId}": {
+      "schema": { "$ref": "#/entities/SearchHistoryEntry" },
+      "description": "Ask Memory and Analyze Project history scoped to the user."
+    },
+    "/users/{userId}/team_radars/{radarId}": {
+      "schema": { "$ref": "#/entities/TeamRadarEntry" },
+      "description": "Cross-team conversation summaries and shared problems for Admin Teams Radar."
+    }
+  }
+}

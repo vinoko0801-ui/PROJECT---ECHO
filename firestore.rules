@@ -1,0 +1,252 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidStringList(listVal, maxItems, maxItemLen) {
+      return listVal is list &&
+             listVal.size() <= maxItems &&
+             (listVal.size() == 0 || (listVal[0] is string && listVal[0].size() <= maxItemLen));
+    }
+
+    // 3. Entity Validation Helpers
+    function isValidUserWorkspaceProfile(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
+             data.email is string && data.email.size() <= 200 &&
+             (!('workmail' in data) || (data.workmail is string && data.workmail.size() <= 200)) &&
+             (!('rememberMe' in data) || data.rememberMe is bool) &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             data.personaRole in ['ADMIN', 'EMPLOYEE'] &&
+             data.teamName is string && data.teamName.size() >= 1 && data.teamName.size() <= 80 &&
+             data.organizationName is string && data.organizationName.size() >= 1 && data.organizationName.size() <= 80 &&
+             data.licenseActivated is bool &&
+             (!('licenseKey' in data) || (data.licenseKey is string && data.licenseKey.size() <= 64)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMemoryDocument(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.category in ['PROJECT', 'DISCUSSION', 'SOLVED_PROBLEM', 'BUG', 'GMAIL_DETAIL', 'RECENT_PROBLEM', 'POLICY'] &&
+             data.sourceFileName is string && data.sourceFileName.size() >= 1 && data.sourceFileName.size() <= 160 &&
+             data.pageRef is string && data.pageRef.size() >= 1 && data.pageRef.size() <= 60 &&
+             data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 1000 &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 25000 &&
+             isValidStringList(data.pastMistakes, 10, 400) &&
+             isValidStringList(data.linkedDocIds, 10, 128) &&
+             isValidStringList(data.linkedDocTitles, 10, 200) &&
+             data.teamName is string && data.teamName.size() >= 1 && data.teamName.size() <= 80 &&
+             data.sharedCrossTeam is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAuthorizedEmployee(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120 &&
+             data.teamName is string && data.teamName.size() >= 1 && data.teamName.size() <= 80 &&
+             data.roleTitle is string && data.roleTitle.size() >= 1 && data.roleTitle.size() <= 80 &&
+             (!('passkey' in data) || (data.passkey is string && data.passkey.size() <= 64)) &&
+             data.status in ['ACTIVE', 'INVITED', 'SUSPENDED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSearchHistoryEntry(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
+             data.queryText is string && data.queryText.size() >= 1 && data.queryText.size() <= 500 &&
+             data.mode in ['ASK_MEMORY', 'ANALYZE_PROJECT'] &&
+             data.summaryPreview is string && data.summaryPreview.size() >= 1 && data.summaryPreview.size() <= 1000 &&
+             data.similarityScore is int && data.similarityScore >= 0 && data.similarityScore <= 100 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidTeamRadarEntry(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
+             data.teamName is string && data.teamName.size() >= 1 && data.teamName.size() <= 80 &&
+             data.conversationSummary is string && data.conversationSummary.size() >= 1 && data.conversationSummary.size() <= 1500 &&
+             data.sharedProblemTitle is string && data.sharedProblemTitle.size() >= 1 && data.sharedProblemTitle.size() <= 200 &&
+             data.severity in ['HIGH', 'MEDIUM', 'LOW'] &&
+             isValidStringList(data.affectedTeams, 10, 80) &&
+             data.recommendedFix is string && data.recommendedFix.size() >= 1 && data.recommendedFix.size() <= 1500 &&
+             (!('progressPercent' in data) || (data.progressPercent is int && data.progressPercent >= 0 && data.progressPercent <= 100)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // 4. Collection Rules
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'email', 'displayName', 'personaRole',
+                         'teamName', 'organizationName', 'licenseActivated',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'email', 'workmail', 'rememberMe', 'displayName', 'personaRole',
+                         'teamName', 'organizationName', 'licenseActivated',
+                         'licenseKey', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserWorkspaceProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUserWorkspaceProfile(incoming(), userId) &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'personaRole', 'teamName', 'organizationName', 'workmail', 'rememberMe', 'updatedAt'
+                         ]) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'licenseActivated', 'licenseKey', 'personaRole', 'workmail', 'rememberMe', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /memory_documents/{docId} {
+        allow get: if isOwner(userId) && isValidId(docId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(docId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'category', 'sourceFileName',
+                           'pageRef', 'summary', 'content', 'pastMistakes',
+                           'linkedDocIds', 'linkedDocTitles', 'teamName',
+                           'sharedCrossTeam', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'category', 'sourceFileName',
+                           'pageRef', 'summary', 'content', 'pastMistakes',
+                           'linkedDocIds', 'linkedDocTitles', 'teamName',
+                           'sharedCrossTeam', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidMemoryDocument(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(docId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidMemoryDocument(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'category', 'summary', 'content',
+                           'pastMistakes', 'linkedDocIds', 'linkedDocTitles',
+                           'sharedCrossTeam', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(docId);
+      }
+
+      match /authorized_employees/{employeeId} {
+        allow get: if isOwner(userId) && isValidId(employeeId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(employeeId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'email', 'fullName', 'teamName',
+                           'roleTitle', 'status', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'email', 'fullName', 'teamName',
+                           'roleTitle', 'passkey', 'status', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidAuthorizedEmployee(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(employeeId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidAuthorizedEmployee(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'email', 'fullName', 'teamName', 'roleTitle', 'passkey', 'status', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(employeeId);
+      }
+
+      match /search_history/{historyId} {
+        allow get: if isOwner(userId) && isValidId(historyId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(historyId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'queryText', 'mode', 'summaryPreview',
+                           'similarityScore', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'queryText', 'mode', 'summaryPreview',
+                           'similarityScore', 'createdAt'
+                         ]) &&
+                         isValidSearchHistoryEntry(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(historyId);
+      }
+
+      match /team_radars/{radarId} {
+        allow get: if isOwner(userId) && isValidId(radarId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(radarId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'teamName', 'conversationSummary',
+                           'sharedProblemTitle', 'severity', 'affectedTeams',
+                           'recommendedFix', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'teamName', 'conversationSummary',
+                           'sharedProblemTitle', 'severity', 'affectedTeams',
+                           'recommendedFix', 'progressPercent', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTeamRadarEntry(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(radarId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTeamRadarEntry(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'conversationSummary', 'sharedProblemTitle', 'severity',
+                           'affectedTeams', 'recommendedFix', 'progressPercent', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(radarId);
+      }
+    }
+  }
+}
